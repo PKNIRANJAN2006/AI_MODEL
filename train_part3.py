@@ -165,7 +165,7 @@ for epoch in range(1, EPOCHS + 1):
     print(
         f"[Part {PART_ID}] Ep {epoch:02d}/{EPOCHS:02d} | Loss: {avg_loss:.4f} | "
         f"SampleGradNorm(mean/max): {mean_sample_norm:.3f}/{max_sample_norm:.3f} | "
-        f"Clipped%: {clip_frac*100:.1f}% | NoisyParamGrad: {mean_param_grad:.4f} | ε: {eps:.2f}"
+        f"Clipped%: {clip_frac*100:.1f}% | NoisyParamGrad: {mean_param_grad:.4f} | eps : {eps:.2f}"
     )
 
     audit_rows.append({
