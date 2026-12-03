@@ -1,0 +1,9 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+fastapi
+uvicorn
+jinja2
+torch
+numpy
+pandas
+scikit-learn
+shap
