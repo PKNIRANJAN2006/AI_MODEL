@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cardio Risk Screening Demo (DP-SGD + FedAvg + SHAP)</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 820px; margin: 32px auto; padding: 0 16px; color: #1f2937; background: #f9fafb; }
+    h1 { font-size: 1.5rem; margin-bottom: 6px; }
+    .sub { color: #4b5563; font-size: 0.92rem; margin-bottom: 20px; }
+    .card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
+    .actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+    button { background: #1d4ed8; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; font-size: 0.95rem; cursor: pointer; }
+    button:hover { background: #1e40af; }
+    button.secondary { background: #e5e7eb; color: #1f2937; }
+    button.secondary:hover { background: #d1d5db; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e7eb; font-size: 0.9rem; }
+    .pos { color: #b91c1c; font-weight: 600; }
+    .neg { color: #047857; font-weight: 600; }
+    .note { font-size: 0.85rem; color: #6b7280; margin-top: 12px; }
+    #resultBox { display: none; }
+  </style>
+</head>
+<body>
+  <h1>Cardiovascular Risk Demo (Central AI)</h1>
+  <p class="sub">Enter patient attributes to get a model risk estimate and SHAP feature explanation.</p>
+
+  <form id="patientForm" class="card">
+    <div class="grid">
+      <div><label>Age (years)</label><input type="number" step="0.1" name="age_years" value="55" required /></div>
+      <div>
+        <label>Gender (dataset code)</label>
+        <select name="gender"><option value="1">1</option><option value="2" selected>2</option></select>
+      </div>
+      <div><label>Height (cm)</label><input type="number" step="0.1" name="height" value="168" required /></div>
+      <div><label>Weight (kg)</label><input type="number" step="0.1" name="weight" value="78" required /></div>
+      <div><label>Systolic BP (ap_hi)</label><input type="number" step="1" name="ap_hi" value="140" required /></div>
+      <div><label>Diastolic BP (ap_lo)</label><input type="number" step="1" name="ap_lo" value="90" required /></div>
+      <div>
+        <label>Cholesterol</label>
+        <select name="cholesterol">
+          <option value="1">1 - Normal</option>
+          <option value="2" selected>2 - Above normal</option>
+          <option value="3">3 - Well above normal</option>
+        </select>
+      </div>
+      <div>
+        <label>Glucose</label>
+        <select name="gluc">
+          <option value="1" selected>1 - Normal</option>
+          <option value="2">2 - Above normal</option>
+          <option value="3">3 - Well above normal</option>
+        </select>
+      </div>
+      <div>
+        <label>Smokes</label>
+        <select name="smoke"><option value="0" selected>0 - No</option><option value="1">1 - Yes</option></select>
+      </div>
+      <div>
+        <label>Alcohol Intake</label>
+        <select name="alco"><option value="0" selected>0 - No</option><option value="1">1 - Yes</option></select>
+      </div>
+      <div>
+        <label>Physically Active</label>
+        <select name="active"><option value="0">0 - No</option><option value="1" selected>1 - Yes</option></select>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="submit" id="submitBtn">Predict & Explain</button>
+      <button type="button" class="secondary" id="fetchBtn">Fetch Latest test.py Result</button>
+    </div>
+  </form>
+
+  <div id="resultBox" class="card">
+    <h2 style="font-size: 1.15rem; margin-top: 0;">Prediction Result</h2>
+    <p id="summaryText"></p>
+    <p class="note" id="weightsText"></p>
+    <table>
+      <thead><tr><th>Feature</th><th>Input / Engineered Value</th><th>SHAP Impact</th></tr></thead>
+      <tbody id="shapRows"></tbody>
+    </table>
+    <p class="note" id="disclaimerText"></p>
+  </div>
+
+  <script>
+    function renderResult(data) {
+      const label = data.pred_cardio === 1
+        ? "Higher risk indicated (pred_cardio = 1)"
+        : "Lower risk indicated (pred_cardio = 0)";
+      document.getElementById("summaryText").textContent =
+        `Risk Probability: ${data.risk_percent}% (${data.risk_probability}) | BMI: ${data.bmi} | ${label}`;
+
+      if (data.client_weights) {
+        const wStr = Object.entries(data.client_weights)
+          .map(([k, v]) => `${k}: ${v}`)
+          .join(" | ");
+        document.getElementById("weightsText").textContent = `FedAvg Weights: ${wStr}`;
+      } else {
+        document.getElementById("weightsText").textContent = "";
+      }
+
+      const tbody = document.getElementById("shapRows");
+      tbody.innerHTML = "";
+      (data.shap_features || []).forEach((item) => {
+        const tr = document.createElement("tr");
+        const signClass = item.shap >= 0 ? "pos" : "neg";
+        const signPrefix = item.shap >= 0 ? "+" : "";
+        tr.innerHTML = `
+          <td>${item.feature}</td>
+          <td>${item.value}</td>
+          <td class="${signClass}">${signPrefix}${item.shap}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById("disclaimerText").textContent = data.disclaimer || "";
+      document.getElementById("resultBox").style.display = "block";
+    }
+
+    document.getElementById("patientForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("submitBtn");
+      btn.disabled = true;
+      btn.textContent = "Running test.py...";
+
+      try {
+        const formData = new FormData(e.target);
+        const payload = {};
+        for (const [k, v] of formData.entries()) {
+          payload[k] = ["gender", "cholesterol", "gluc", "smoke", "alco", "active"].includes(k)
+            ? parseInt(v, 10)
+            : parseFloat(v);
+        }
+
+        const res = await fetch("/run-and-fetch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          alert(data.detail || "Error running test.py");
+          return;
+        }
+        renderResult(data);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Predict & Explain";
+      }
+    });
+
+    document.getElementById("fetchBtn").addEventListener("click", async () => {
+      const res = await fetch("/fetch-test-result");
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.detail || "No saved result from test.py yet.");
+        return;
+      }
+      renderResult(data);
+    });
+
+    // Automatically show saved test.py result on page load if available
+    window.addEventListener("DOMContentLoaded", async () => {
+      const res = await fetch("/fetch-test-result");
+      if (res.ok) {
+        const data = await res.json();
+        renderResult(data);
+      }
+    });
+  </script>
+</body>
+</html>

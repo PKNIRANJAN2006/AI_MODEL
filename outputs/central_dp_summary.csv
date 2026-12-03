@@ -1,0 +1,2 @@
+num_models_averaged,central_weight_l2_norm,mean_max_grad_norm_clip,mean_clip_fraction,mean_sample_grad_norm,max_sample_grad_norm_across_parts,mean_noise_multiplier,mean_noisy_param_grad_norm,mean_epsilon,max_epsilon,delta
+5,14.372808517265595,1.0,0.5970653813974416,4.653785228729248,18.96884536743164,1.00341796875,1.0101298136934198,1.9977476875765958,1.997747687576596,1e-05

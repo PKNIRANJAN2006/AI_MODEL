@@ -1,0 +1,92 @@
+{
+  "input": {
+    "age_years": 55.0,
+    "gender": 2,
+    "height": 190.0,
+    "weight": 90.0,
+    "ap_hi": 190.0,
+    "ap_lo": 87.0,
+    "cholesterol": 2,
+    "gluc": 1,
+    "smoke": 1,
+    "alco": 0,
+    "active": 1
+  },
+  "result": {
+    "risk_probability": 0.7068,
+    "risk_percent": 70.7,
+    "pred_cardio": 1,
+    "bmi": 24.9,
+    "model_source": "central_model.pt (pre-generated FedAvg)",
+    "client_weights": {
+      "model_part_1": 0.1998,
+      "model_part_2": 0.2,
+      "model_part_3": 0.2,
+      "model_part_4": 0.2002,
+      "model_part_5": 0.2001
+    },
+    "shap_features": [
+      {
+        "feature": "ap_hi",
+        "value": 190.0,
+        "shap": 0.2209
+      },
+      {
+        "feature": "smoke",
+        "value": 1.0,
+        "shap": -0.0526
+      },
+      {
+        "feature": "weight",
+        "value": 90.0,
+        "shap": 0.0345
+      },
+      {
+        "feature": "gender",
+        "value": 2.0,
+        "shap": -0.0287
+      },
+      {
+        "feature": "ap_lo",
+        "value": 87.0,
+        "shap": 0.0154
+      },
+      {
+        "feature": "cholesterol",
+        "value": 2.0,
+        "shap": 0.0134
+      },
+      {
+        "feature": "age_years",
+        "value": 55.0,
+        "shap": 0.0089
+      },
+      {
+        "feature": "bmi",
+        "value": 24.93,
+        "shap": -0.008
+      },
+      {
+        "feature": "active",
+        "value": 1.0,
+        "shap": -0.0025
+      },
+      {
+        "feature": "height",
+        "value": 190.0,
+        "shap": 0.0
+      },
+      {
+        "feature": "gluc",
+        "value": 1.0,
+        "shap": 0.0
+      },
+      {
+        "feature": "alco",
+        "value": 0.0,
+        "shap": 0.0
+      }
+    ],
+    "disclaimer": "Prototype screening estimate from dataset patterns only. Does not diagnose heart disease or rule out other cardiac or non-cardiac conditions."
+  }
+}
